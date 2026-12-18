@@ -20,7 +20,14 @@ const listMyBookings = async (userId) => {
   const bookings = await bookingRepository.findByUser(userId);
   // TODO P4.2 · Junte los tours SIN N+1: ids únicos y no nulos → UNA consulta (findByIds con "name code region")
   //     → Map por _id en texto → cada reserva con su tour (o null si no tiene). Nada de findById dentro de map/for.
-  return bookings.map((booking) => ({ ...booking, tour: null }));
+ const ids = [...new Set(bookings.map((b) => b.tourId).filter(Boolean))];
+  const tours = ids.length ? await tourRepository.findByIds(ids, "name code region") : [];
+
+  const toursById = new Map(tours.map((t) => [String(t._id), t]));
+  return bookings.map((b) => ({
+    ...b,
+    tour: b.tourId ? (toursById.get(b.tourId) ?? null) : null,
+  }));
 };
 
 module.exports = { createBooking, listMyBookings };
